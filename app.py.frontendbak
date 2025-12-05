@@ -1,0 +1,230 @@
+import os, json, traceback
+from flask import Flask, request, jsonify, render_template, send_from_directory
+from parser_file import extract_text_from_file_or_text
+from nlp_skill_extractor import extract_skills_from_text
+from ml_utils import cluster_profiles, predict_next_role, recommend_courses, compute_credibility_score
+from course_api import search_coursera_courses
+from career_predictor import predict_next_role_lstm, train_lstm_model_if_needed
+from ats_score import compute_ats_score
+from werkzeug.security import generate_password_hash, check_password_hash
+import db as database
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+from io import BytesIO
+from flask import session
+app.secret_key = os.environ.get('FLASK_SECRET','devsecret')
+
+import functools
+from flask import session, redirect, url_for, flash
+
+def require_login(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        if not session.get('user'):
+            flash('Please login to continue.')
+            return redirect(url_for('login_page'))
+        return func(*args, **kwargs)
+    return wrapper
+
+
+# ChatGPT via OpenAI
+import openai
+
+OPENAI_KEY = os.environ.get("OPENAI_API_KEY")
+if OPENAI_KEY:
+    openai.api_key = OPENAI_KEY
+
+app = Flask(__name__, static_folder='static', template_folder='templates')
+
+# try training LSTM on startup (if TF installed)
+try:
+    train_lstm_model_if_needed()
+except Exception as e:
+    print("LSTM train skipped:", e)
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/analyze', methods=['POST'])
+def analyze():
+    try:
+        # get resume text from textarea or uploaded file (.txt/.pdf/.docx)
+        text = request.form.get('resume_text','').strip()
+        if 'resume_file' in request.files and request.files['resume_file'].filename != '':
+            f = request.files['resume_file']
+            content = f.read()
+            # helper returns text
+            text = extract_text_from_file_or_text(content, f.filename)
+        if not text:
+            return jsonify({"error":"No resume text provided"}), 400
+
+        jd_text = request.form.get('jd_text','').strip()
+
+        skills = extract_skills_from_text(text)
+        credibility = compute_credibility_score(skills.get('hard_skills',[]))
+        cluster_label = cluster_profiles([text])[0]
+        next_roles = predict_next_role(cluster_label)
+        inferred_titles = skills.get('inferred_titles', [])
+        current_title = inferred_titles[0] if inferred_titles else (skills.get('hard_skills',[None])[0] or "Intern")
+        lstm_prediction = predict_next_role_lstm(current_title)
+        courses_static = recommend_courses(skills.get('hard_skills',[]))
+        dynamic_courses = search_coursera_courses(", ".join(skills.get('hard_skills',[])))
+
+        ats_result = None
+        if jd_text:
+            ats_result = compute_ats_score(text, jd_text)
+
+        result = {
+            "skills": skills,
+            "credibility": credibility,
+            "career_profile_cluster": cluster_label,
+            "predicted_next_roles_cluster": next_roles,
+            "predicted_next_role_lstm": lstm_prediction,
+            "recommended_courses_static": courses_static,
+            "recommended_courses_dynamic": dynamic_courses,
+            "ats_score": ats_result
+        }
+        try:
+        database.save_analysis({ 'user': session.get('user'), 'skills': skills, 'ats_score': ats_result, 'credibility': credibility });
+    except Exception:
+        pass
+    return jsonify(result)
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/chat', methods=['POST'])
+def chat():
+    # chat with ChatGPT providing resume context
+    try:
+        user_query = request.form.get('query','').strip()
+        resume_text = request.form.get('resume_text','').strip()
+        if not OPENAI_KEY:
+            return jsonify({"error":"OpenAI API key not configured. Set OPENAI_API_KEY environment variable."}), 500
+        if not user_query:
+            return jsonify({"error":"No query provided."}), 400
+
+        # Build prompt with context
+        system_msg = "You are a helpful career assistant. Use the resume context to provide tailored suggestions."
+        user_msg = f"Resume:\n{resume_text}\n\nUser asks: {user_query}"
+        # Call OpenAI ChatCompletion
+        resp = openai.ChatCompletion.create(
+            model=os.environ.get("OPENAI_MODEL","gpt-4o-mini") ,
+            messages=[{"role":"system","content":system_msg},{"role":"user","content":user_msg}],
+            max_tokens=800,
+            temperature=0.2
+        )
+        answer = resp['choices'][0]['message']['content']
+        return jsonify({"reply": answer})
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+
+# --- Authentication routes ---
+@app.route('/register', methods=['POST'])
+def register():
+    data = request.form or request.get_json() or {}
+    email = data.get('email')
+    password = data.get('password')
+    name = data.get('name','')
+    if not email or not password:
+        return jsonify({"error":"email and password required"}),400
+    if database.find_user_by_email(email):
+        return jsonify({"error":"user exists"}),400
+    hashed = generate_password_hash(password)
+    user = {"email":email, "password":hashed, "name":name}
+    database.create_user(user)
+    return jsonify({"message":"registered"}),200
+
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.form or request.get_json() or {}
+    email = data.get('email'); password = data.get('password')
+    if not email or not password:
+        return jsonify({"error":"email/password required"}),400
+    user = database.find_user_by_email(email)
+    if not user or not check_password_hash(user.get('password',''), password):
+        return jsonify({"error":"invalid credentials"}),401
+    session['user'] = {"email": user.get('email'), "name": user.get('name')}
+    return jsonify({"message":"logged_in","user": session['user']}),200
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.pop('user', None)
+    return jsonify({"message":"logged_out"}),200
+
+# --- Export PDF endpoint ---
+@app.route('/export_pdf', methods=['POST'])
+def export_pdf():
+    data = request.get_json() or request.form or {}
+    resume_text = data.get('resume_text', '')
+    suggestions = data.get('suggestions', 'Suggested improvements:\\n- Add keywords...')
+    buffer = BytesIO()
+    p = canvas.Canvas(buffer, pagesize=letter)
+    width, height = letter
+    p.setFont('Helvetica-Bold', 14)
+    p.drawString(40, height - 50, "ATS Optimized Resume Suggestions")
+    p.setFont('Helvetica', 10)
+    text_obj = p.beginText(40, height - 80)
+    lines = suggestions.split('\\n')
+    for line in lines:
+        text_obj.textLine(line)
+    p.drawText(text_obj)
+    p.showPage()
+    p.save()
+    buffer.seek(0)
+    return (buffer.getvalue(), 200, {'Content-Type':'application/pdf', 'Content-Disposition':'attachment; filename="suggestions.pdf"'})
+
+@app.route('/analytics', methods=['GET'])
+def analytics():
+    summary = database.get_analytics_summary()
+    return jsonify(summary)
+
+
+@app.route('/download/<path:filename>')
+def download_file(filename):
+    return send_from_directory(os.path.abspath('.'), filename, as_attachment=True)
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0')
+
+@app.route('/jd_analyze', methods=['POST'])
+@require_login
+def jd_analyze():
+    data = request.form or request.get_json() or {}
+    jd_text = data.get('jd_text','').strip() or ''
+    analysis = session.get('last_analysis') or {}
+    hard = [s.lower() for s in analysis.get('skills',{}).get('hard_skills',[])]
+    jd_words = jd_text.lower().split()
+    matches = [h for h in hard if h in jd_text.lower()]
+    sim = int((len(matches)/max(1,len(hard))) * 100) if hard else 0
+    missing = [s for s in analysis.get('missing_skills',[]) if s.lower() not in jd_text.lower()]
+    return jsonify({'similarity': sim, 'matches': matches, 'missing_skills': missing}), 200
+
+@app.route('/future_roles', methods=['GET'])
+@require_login
+def future_roles():
+    analysis = session.get('last_analysis') or {}
+    hard = [s.lower() for s in analysis.get('skills',{}).get('hard_skills',[])]
+    preds = []
+    if 'python' in hard:
+        preds = ['Senior Software Engineer','Backend Developer','ML Engineer']
+    elif 'excel' in hard or 'sql' in hard:
+        preds = ['Data Analyst','Business Analyst']
+    else:
+        preds = ['Senior Specialist','Team Lead']
+    return jsonify({'predicted_roles': preds}), 200
+
+@app.route('/course_recs', methods=['GET'])
+@require_login
+def course_recs():
+    analysis = session.get('last_analysis') or {}
+    missing = analysis.get('missing_skills', [])
+    recs = []
+    for m in missing:
+        recs.append({'title': f'Intro to {m}', 'platform':'Coursera', 'level':'Beginner'})
+    if not recs:
+        recs = [{'title':'Advanced Python Programming','platform':'Coursera','level':'Intermediate'}]
+    return jsonify({'courses': recs}), 200

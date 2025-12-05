@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container" style="min-height:100vh; padding:40px; background: linear-gradient(135deg, #0b0f1c, #121826);">
+
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:40px;">
+    <h2 style="color:#ffffff; font-weight:700;">ATS Analysis Result</h2>
+    <a href="{{ url_for('upload_resume') }}" style="padding:10px 20px; background:#7c3aed; color:white; border-radius:10px; font-weight:600; text-decoration:none;">
+      Upload / Change Resume
+    </a>
+  </div>
+
+  <!-- Stats Cards -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:25px; margin-bottom:40px;">
+    <div style="background:linear-gradient(180deg,#161b2b,#0f1220); padding:20px; border-radius:15px; box-shadow:0 8px 24px rgba(0,0,0,0.6); text-align:center; border:1px solid rgba(255,255,255,0.05);">
+      <h5 style="color:#ff7f50;">ATS Score</h5>
+      <div style="font-size:1.5rem; font-weight:700; color:#ffffff;">{{ analysis.get('ats_score', 0) }}%</div>
+      <small style="color:#9aa4b2;">Higher is better</small>
+    </div>
+    <div style="background:linear-gradient(180deg,#161b2b,#0f1220); padding:20px; border-radius:15px; box-shadow:0 8px 24px rgba(0,0,0,0.6); text-align:center; border:1px solid rgba(255,255,255,0.05);">
+      <h5 style="color:#6a5acd;">Credibility</h5>
+      <div style="font-size:1.5rem; font-weight:700; color:#ffffff;">
+        {{ (analysis.get('credibility', {}).get('score', 0)) | round(2) }}
+      </div>
+      <small style="color:#9aa4b2;">Confidence of analysis</small>
+    </div>
+    <div style="background:linear-gradient(180deg,#161b2b,#0f1220); padding:20px; border-radius:15px; box-shadow:0 8px 24px rgba(0,0,0,0.6); text-align:center; border:1px solid rgba(255,255,255,0.05);">
+      <h5 style="color:#20b2aa;">Matched Skills</h5>
+      <div style="font-size:1.2rem; font-weight:600; color:#ffffff;">{{ analysis.get('ats_matched') | length or 0 }}</div>
+      <small style="color:#9aa4b2;">Skills matched from JD</small>
+    </div>
+    <div style="background:linear-gradient(180deg,#161b2b,#0f1220); padding:20px; border-radius:15px; box-shadow:0 8px 24px rgba(0,0,0,0.6); text-align:center; border:1px solid rgba(255,255,255,0.05);">
+      <h5 style="color:#dc143c;">Missing Skills</h5>
+      <div style="font-size:1.2rem; font-weight:600; color:#ffffff;">{{ analysis.get('ats_missing') | length or 0 }}</div>
+      <small style="color:#9aa4b2;">Skills you need to improve</small>
+    </div>
+  </div>
+
+  <!-- Matched / Missing Skills Section -->
+  <div style="display:flex; gap:30px; flex-wrap:wrap; margin-bottom:40px;">
+
+    <div style="flex:1; min-width:250px; background:linear-gradient(180deg,#161b2b,#0f1220); padding:20px; border-radius:15px; box-shadow:0 6px 20px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.05);">
+      <h4 style="color:#20b2aa; margin-bottom:15px;">Matched Skills</h4>
+      {% for s in analysis.get('ats_matched', []) %}
+        <span style="display:inline-block; margin:3px 5px; padding:5px 12px; background:#20b2aa; color:white; border-radius:20px; font-weight:600;">{{ s }}</span>
+      {% else %}
+        <p style="color:#9aa4b2;"><em>No matched skills yet.</em></p>
+      {% endfor %}
+    </div>
+
+    <div style="flex:1; min-width:250px; background:linear-gradient(180deg,#161b2b,#0f1220); padding:20px; border-radius:15px; box-shadow:0 6px 20px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.05);">
+      <h4 style="color:#dc143c; margin-bottom:15px;">Missing Skills</h4>
+      {% for s in analysis.get('ats_missing', []) %}
+        <span style="display:inline-block; margin:3px 5px; padding:5px 12px; background:#dc143c; color:white; border-radius:20px; font-weight:600;">{{ s }}</span>
+      {% else %}
+        <p style="color:#9aa4b2;"><em>No missing skills.</em></p>
+      {% endfor %}
+    </div>
+
+  </div>
+
+  <!-- Job Description Form -->
+  <div style="background:linear-gradient(180deg,#161b2b,#0f1220); padding:25px; border-radius:15px; box-shadow:0 6px 20px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.05); margin-bottom:40px;">
+    <h4 style="color:#ff7f50; margin-bottom:15px;">Analyze Against Job Description</h4>
+    <form method="post" action="{{ url_for('analyze') }}">
+      <input type="hidden" name="_webflow" value="1">
+      <input type="hidden" name="resume_text" value="{{ analysis.get('resume_text') or '' }}">
+      <div class="mb-3">
+        <textarea name="jd_text" rows="8" placeholder="Paste job description here..." 
+                  style="width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:#0f1220; color:#ffffff;"></textarea>
+      </div>
+      <button type="submit" style="padding:10px 25px; background:#ff7f50; color:white; border:none; border-radius:10px; font-weight:600;">Run ATS Matching</button>
+    </form>
+  </div>
+
+  <!-- Navigation Buttons -->
+  <div style="display:flex; gap:15px; flex-wrap:wrap;">
+    <a href="{{ url_for('upload_resume') }}" style="padding:10px 20px; background:#6a5acd; color:white; border-radius:10px; font-weight:600; text-decoration:none;">Back: Upload Resume</a>
+    <a href="{{ url_for('prediction_step') }}" style="padding:10px 20px; background:#20b2aa; color:white; border-radius:10px; font-weight:600; text-decoration:none;">Go to Prediction</a>
+  </div>
+
+</div>
+{% endblock %}

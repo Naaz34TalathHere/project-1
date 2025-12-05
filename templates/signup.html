@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center" style="background-color: #0d1117; min-height: 100vh; padding-top: 60px; color: #c9d1d9;">
+  <div class="col-md-5" style="background-color: #161b22; padding: 35px; border-radius: 16px; box-shadow: 0 0 20px rgba(0,0,0,0.4);">
+    <h3 style="color: #58a6ff; text-align: center; font-weight: 600;">Sign Up</h3>
+    <form method="post" action="{{ url_for('signup') }}">
+      <div class="mb-3">
+        <label class="form-label" style="color: #c9d1d9;">Username</label>
+        <input name="username" class="form-control" style="background-color: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 10px;" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" style="color: #c9d1d9;">Password</label>
+        <input name="password" type="password" class="form-control" style="background-color: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 10px;" required>
+      </div>
+
+      <button class="btn w-100" style="background-color: #238636; color: white; font-weight: 600; border-radius: 10px; margin-top: 10px;">Create Account</button>
+
+      <div class="text-center mt-3">
+        <a class="btn btn-link" href="{{ url_for('login') }}" style="color: #58a6ff; font-weight: 500;">Already have an account? Login</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

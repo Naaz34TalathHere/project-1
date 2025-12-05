@@ -1,0 +1,10 @@
+
+
+STDERR:
+Traceback (most recent call last):
+  File "/tmp/tmpopcp43l4/test_runner.py", line 4, in <module>
+    from ats_score import compute_ats_score
+  File "/tmp/tmpopcp43l4/ats_score.py", line 18
+    \"\"\"Return a dict: {'score':int, 'matched':[], 'missing':[], 'details':str}\"\"\"
+     ^
+SyntaxError: unexpected character after line continuation character

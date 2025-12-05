@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container" style="min-height:100vh; padding:30px;">
+
+  <!-- Page Title -->
+  <h3 style="color:#ffffff; margin-bottom:20px;">Step 3 — Role Prediction</h3>
+
+  <!-- Predicted Role & Next Job Prediction -->
+  <div class="card mb-4" style="background:linear-gradient(180deg,#0f1724,#161b2b); padding:20px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.05);">
+    <p><strong style="color:#9aa4b2;">Predicted Role:</strong> 
+      <span style="color:#ffffff; font-weight:600; font-size:1.2rem;">
+        {{ analysis.get('predicted_role') or analysis.get('predicted_roles',[None])[0] }}
+      </span>
+    </p>
+    <p><strong style="color:#9aa4b2;">Next Job Prediction:</strong> 
+      <span style="color:#ffffff; font-weight:600; font-size:1.2rem;">
+        {{ analysis.get('predicted_next_role_lstm') or analysis.get('predicted_next_role') or analysis.get('predicted_role') }}
+      </span>
+    </p>
+  </div>
+
+  <!-- Top Predicted Role from Resume -->
+  <div class="card mb-4" style="background:linear-gradient(180deg,#0f1724,#161b2b); padding:20px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.05);">
+    <div class="pred-role" style="background:#161b2b; border:1px solid rgba(255,255,255,0.05); border-radius:10px; padding:16px;">
+      <h4 style="color:#7c3aed; margin-bottom:12px;">Top Predicted Role from Resume</h4>
+      {% if analysis.predicted_role_from_resume %}
+        <p style="color:#ffffff; font-weight:600; font-size:1.1rem;">{{ analysis.predicted_role_from_resume }}</p>
+      {% elif analysis.predicted_roles_from_skills %}
+        <ul style="color:#ffffff; padding-left:18px;">
+          {% for r in analysis.predicted_roles_from_skills %}
+            <li>{{ r.role }} — matched {{ r.match_count }} ({{ r.match_pct }}%)</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:#ffffff;">No role prediction available.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Skills Summary -->
+  <div class="card mb-4" style="background:linear-gradient(180deg,#0f1724,#161b2b); padding:20px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.05);">
+    <h4 style="color:#7c3aed; margin-bottom:12px;">Skills Summary</h4>
+
+    <div style="margin-bottom:12px;">
+      <strong style="color:#9aa4b2;">Matching skills with job description:</strong>
+      {% if analysis.matched_skills %}
+        <ul style="color:#ffffff; padding-left:18px;">
+          {% for s in analysis.matched_skills %}
+            <li>{{ s }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:#ffffff;">No matching skills found.</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <strong style="color:#9aa4b2;">Missing skills (from job description):</strong>
+      {% if analysis.missing_skills %}
+        <ul style="color:#ffffff; padding-left:18px;">
+          {% for s in analysis.missing_skills %}
+            <li>{{ s }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:#ffffff;">No missing skills detected.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="mb-4">
+    <a class="btn" href="{{ url_for('courses_step') }}" 
+       style="background:linear-gradient(90deg,#7c3aed,#06b6d4); color:white; padding:10px 20px; border-radius:10px; font-weight:600; text-decoration:none;">
+      Next: Courses
+    </a>
+    <a class="btn" href="{{ url_for('ats_step') }}" 
+       style="background:#1f2937; color:white; padding:10px 20px; border-radius:10px; font-weight:600; text-decoration:none; margin-left:10px;">
+      Back: ATS Step
+    </a>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center" style="background-color: #0d1117; min-height: 100vh; padding: 60px; color: #c9d1d9;">
+  <div class="col-md-8">
+    <h1 class="display-5" style="color: #58a6ff; font-weight: 700;">Cognicore AI</h1>
+    <p class="lead" style="color: #8b949e;">AI-powered resume analysis, ATS scoring, job prediction and course recommendations.</p>
+    <p>
+      <a class="btn btn-lg" href="{{ url_for('login') }}" style="background-color: #238636; color: white; font-weight: 600; border-radius: 10px;">Login</a>
+      <a class="btn btn-outline-primary btn-lg" href="{{ url_for('signup') }}" style="border-color: #58a6ff; color: #58a6ff; border-radius: 10px; font-weight: 600;">Sign up</a>
+    </p>
+  </div>
+
+  <div class="col-md-4">
+    <div class="p-4" style="background-color: #161b22; border-radius: 16px; box-shadow: 0 0 20px rgba(0,0,0,0.4);">
+      <h5 style="color: #58a6ff; font-weight: 600;">Quick Start</h5>
+      <ol style="color: #c9d1d9;">
+        <li>Sign up / Login</li>
+        <li>Upload your resume</li>
+        <li>View ATS & predictions</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

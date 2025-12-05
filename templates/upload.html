@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center" style="background-color: #0d1117; min-height: 100vh; padding-top: 60px; color: #c9d1d9;">
+  <div class="col-md-7" style="background-color: #161b22; padding: 35px; border-radius: 16px; box-shadow: 0 0 20px rgba(0,0,0,0.4);">
+
+    <h3 style="color: #58a6ff; font-weight: 600; text-align: center;">Step 1 — Upload Resume</h3>
+
+    <form method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+      <input type="hidden" name="_webflow" value="1">
+
+      <div class="mb-3">
+        <label class="form-label" style="color: #c9d1d9;">Upload resume (PDF / DOCX / TXT)</label>
+        <input type="file" name="resume_file" class="form-control" style="background-color: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 10px; padding: 10px;" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" style="color: #c9d1d9;">(Optional) Paste resume text</label>
+        <textarea name="resume_text" class="form-control" rows="6" style="background-color: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 10px;"></textarea>
+      </div>
+
+      <button class="btn w-100" style="background-color: #238636; color: white; font-weight: 600; border-radius: 10px;">Analyze & Continue</button>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+

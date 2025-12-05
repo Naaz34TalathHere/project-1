@@ -1,0 +1,4 @@
+Name: Nazneen Talath
+Education: B.Sc Computer Science
+Experience: Worked as Data Science Intern; used Python, pandas, scikit-learn, tensorflow
+Skills: Python, Machine Learning, NLP, TensorFlow, Git, SQL

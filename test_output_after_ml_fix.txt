@@ -1,0 +1,61 @@
+=== SAMPLE RESUME ===
+ John Doe
+Email: johndoe@gmail.com
+Phone: +91-9876543210
+
+Professional Summary:
+Data Analyst with 3+ years of experience in data visualization, data cleaning, and predictive analytics. Skilled in Python, SQL, Excel, Power BI, and Tableau. Strong analytical and problem-solving skills.
+
+Skills:
+Python, Pandas, NumPy, SQL, Excel, Power BI, Tableau, Data Cleaning, Data Visualization, Machine Learning,  
+...
+
+Extracted skills: {'hard_skills': [], 'soft_skills': [], 'inferred_titles': ['Data Analyst   Xyz Corp  2021 Present'], 'method': 'rules'}
+ATS result: {'score': 0, 'matched': [], 'missing': ['communication', 'excel', 'machine learning', 'python', 'sql', 'tableau'], 'details': '0 of 6 job skills matched'}
+Credibility: {'score': 20, 'max': 100, 'details': '0 hard skills matched'}
+Cluster label: 0
+Predicted role: Data Scientist
+Static courses: [{'course': 'Intro to Programming', 'link': 'https://www.youtube.com/results?search_query=intro+to+programming'}]
+Live courses (sample): []
+
+=== FINAL RESULT JSON ===
+{
+  "skills": {
+    "hard_skills": [],
+    "soft_skills": [],
+    "inferred_titles": [
+      "Data Analyst   Xyz Corp  2021 Present"
+    ],
+    "method": "rules"
+  },
+  "ats": {
+    "score": 0,
+    "matched": [],
+    "missing": [
+      "communication",
+      "excel",
+      "machine learning",
+      "python",
+      "sql",
+      "tableau"
+    ],
+    "details": "0 of 6 job skills matched"
+  },
+  "credibility": {
+    "score": 20,
+    "max": 100,
+    "details": "0 hard skills matched"
+  },
+  "cluster": 0,
+  "predicted_role": "Data Scientist",
+  "courses_static": [
+    {
+      "course": "Intro to Programming",
+      "link": "https://www.youtube.com/results?search_query=intro+to+programming"
+    }
+  ],
+  "courses_live": []
+}
+
+
+STDERR:

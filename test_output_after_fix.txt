@@ -1,0 +1,10 @@
+
+
+STDERR:
+Traceback (most recent call last):
+  File "/tmp/tmpvjxdk4mb/test_runner.py", line 5, in <module>
+    from ml_utils import cluster_profiles, predict_next_role, recommend_courses, compute_credibility_score
+  File "/tmp/tmpvjxdk4mb/ml_utils.py", line 59
+    {"course":c['title'], "overlap_score":round(float(score),3), "skills":c['skills']} for score,c in scores[:5]]
+                                                                                                                ^
+SyntaxError: unmatched ']'

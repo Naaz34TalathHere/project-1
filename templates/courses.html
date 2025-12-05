@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+<h3>Step 4 — Missing Skills & Courses</h3>
+<div class="mb-3">
+  <h5>Missing Skills</h5>
+  <ul>
+    {% for s in analysis.get('missing_skills_for_predicted_role', []) %}
+      <li>{{ s }}</li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="mb-3">
+  <h5>Static Recommendations</h5>
+  <ul>
+    {% for c in analysis.get('recommended_courses_static', []) %}
+      <li>
+        {% if c.get('link') %}
+          <a target="_blank" href="{{ c.get('link') }}">{{ c.get('course') or c.get('title') }}</a>
+        {% else %}
+          {{ c }}
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="mb-3">
+  <h5>Live Recommendations</h5>
+  <ul>
+    {% for c in analysis.get('recommended_courses_live', []) %}
+      <li>
+        <a target="_blank" href="{{ c.get('link') or c.get('link') or c.get('url') }}">{{ c.get('title') or c.get('course') or c.get('title_text') }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+<a class="btn btn-success" href="{{ url_for('dashboard') }}">Done / Back to Dashboard</a>
+{% endblock %}
+
+
+<div class="card">
+  <h3>Recommended Courses (based on missing skills)</h3>
+  <div id="curated_courses">
+    {% if analysis.recommended_courses_curated %}
+      <ul>
+      {% for c in analysis.recommended_courses_curated %}
+        <li><a href="{{ c.link }}" target="_blank">{{ c.course }}</a></li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p>No curated course suggestions available.</p>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.course-cards { display:flex; flex-wrap:wrap; gap:12px; margin:10px 0; }
+.course-card { border:1px solid #e0e0e0; border-radius:8px; padding:10px; width:300px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display:flex; gap:8px; align-items:flex-start; background:white; }
+.course-thumb { width:84px; height:56px; background:#f6f6f6; display:flex; align-items:center; justify-content:center; font-size:12px; color:#666; border-radius:4px; overflow:hidden; }
+.course-info { flex:1; }
+.course-title { font-weight:600; margin:0 0 6px 0; font-size:14px; }
+.course-source { font-size:12px; color:#888; margin-bottom:6px; }
+.course-link { display:inline-block; padding:6px 8px; background:#1976d2; color:white; border-radius:6px; text-decoration:none; font-size:13px; }
+</style>
+
+<div class="card">
+  <h3>Recommended Courses (based on missing skills)</h3>
+  <div class="course-cards">
+    {% if analysis.recommended_courses_curated %}
+      {% for c in analysis.recommended_courses_curated %}
+      <div class="course-card">
+        <div class="course-thumb">
+          {% if 'youtube' in c.link %}
+            <span>YT</span>
+          {% elif 'coursera' in c.link %}
+            <span>CO</span>
+          {% else %}
+            <span>LN</span>
+          {% endif %}
+        </div>
+        <div class="course-info">
+          <div class="course-title">{{ c.course }}</div>
+          <div class="course-source">
+            {% if 'youtube' in c.link %}YouTube{% elif 'coursera' in c.link %}Coursera{% else %}Link{% endif %}
+          </div>
+          <a class="course-link" href="{{ c.link }}" target="_blank" rel="noopener">Open course</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p>No curated course suggestions available.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div style="margin:10px 0;">
+  <strong>Missing skills used for recommendations:</strong>
+  {% if analysis.missing_skills %}
+    <ul>{% for s in analysis.missing_skills %}<li>{{ s }}</li>{% endfor %}</ul>
+  {% else %}
+    <p>No missing skills; recommendations based on detected skills.</p>
+  {% endif %}
+</div>

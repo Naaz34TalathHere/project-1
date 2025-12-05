@@ -1,0 +1,23 @@
+flask
+scikit-learn
+numpy
+pandas
+scipy
+requests
+beautifulsoup4
+python-docx
+pdfminer.six
+openai
+gunicorn
+# optional heavy deps:
+# spacy
+# en_core_web_trf
+# transformers
+# torch
+# tensorflow
+
+# Added for v6
+pymongo
+reportlab
+bcrypt
+werkzeug
